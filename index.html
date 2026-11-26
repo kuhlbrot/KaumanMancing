@@ -1,0 +1,127 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Kauman Mancing: Jejak Pencerahan</title>
+<style>
+:root{--w:#4a2f1b;--w2:#6b4429;--c:#f3e6c4;--c2:#e2cf9f;--g:#2f5a3a;--g2:#3f7a4e;--y:#d9a441}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--w);font-family:"Courier New",monospace;color:#3a2614;overflow:hidden;user-select:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);background:var(--c)}
+#top{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;background:var(--w);color:var(--c);font-weight:bold;font-size:13px}
+#top span{background:var(--w2);border:2px solid #2a1a0d;padding:3px 7px}
+canvas{display:block;width:100%;image-rendering:pixelated;background:#000}
+#main{height:auto;border-bottom:4px solid var(--w)}
+#panel{flex:1;overflow-y:auto;padding:8px}
+#nav{display:flex;background:var(--w);padding:4px 2px}
+#nav button{flex:1;margin:0 2px;padding:8px 0;font:bold 12px "Courier New",monospace;background:var(--w2);color:var(--c);border:2px solid #2a1a0d}
+#nav button.on{background:var(--g);color:#fff;border-color:var(--y)}
+.card{background:#fbf3da;border:3px solid var(--w2);padding:8px;margin-bottom:8px;font-size:13px;line-height:1.35}
+.card h4{margin:0 0 3px;font-size:14px;color:var(--g)}
+.ic{font-size:26px;margin-right:8px;align-self:center}
+.btn{font:bold 14px "Courier New",monospace;background:var(--g);color:#fff;border:3px solid #1d3a25;box-shadow:0 3px 0 #1d3a25;padding:8px 10px;width:100%;margin-top:5px}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn:disabled{background:#9a9a80;border-color:#6d6d58;box-shadow:0 3px 0 #6d6d58;color:#ddd}
+.big{font-size:20px;padding:14px;background:var(--y);color:#3a2614;border-color:#8a6420;box-shadow:0 4px 0 #8a6420}
+.bar{height:12px;background:#cdb98a;border:2px solid var(--w2);margin-top:6px}#bar{height:100%;width:0;background:var(--g2)}
+.lock{opacity:.6}.row{display:flex;justify-content:space-between;gap:6px}
+.sec{margin:6px 0;font-size:15px;color:var(--w);font-weight:bold}
+#ov{position:fixed;inset:0;background:rgba(30,18,8,.85);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+#ov .box{background:var(--c);border:4px solid var(--w);max-width:480px;width:100%;max-height:96%;overflow-y:auto;padding:10px}
+#ov h3{margin:6px 0 0;color:var(--g)}#ov small{color:var(--w2)}#ov p{font-size:14px;line-height:1.45;margin:6px 0;animation:f .5s}
+@keyframes f{from{opacity:0}to{opacity:1}}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--w);color:var(--c);padding:6px 10px;border:2px solid var(--y);font-size:13px;display:none;z-index:10;max-width:90%;text-align:center}
+</style></head><body>
+<div id="app"><div id="top"><span id="m"></span><span id="p"></span><span id="mu" onclick="S.mute=!S.mute;render();snd('click')"></span></div>
+<canvas id="main" width="160" height="72"></canvas><div id="panel"></div>
+<div id="nav"></div></div>
+<div id="ov"><div class="box" id="box"></div></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>Math.floor(n).toLocaleString("id-ID");
+const AREAS=[["Kolam Kauman",0,"#4a8fc0"],["Sungai Code",1200,"#3a7d8c"],["Laut Selatan",12000,"#1f4f8f"]];
+const FISH=[[["Lele",6,"🐟","Ikan berkumis yang tangguh di kolam keruh. Lauk andalan warung."],["Nila",8,"🐠","Ikan air tawar yang cepat besar, favorit kolam desa."],["Mujair",10,"🐟","Ikan kecil bersisik perak, gurih saat digoreng kering."]],[["Gurami",25,"🐡","Ikan besar berdaging tebal, hidangan istimewa acara pengajian."],["Patin",32,"🦈","Ikan sungai berdaging lembut dan berlemak, tangkapan khas sungai."],["Tawes",40,"🐠","Ikan sungai bersisik terang yang gesit berenang melawan arus."]],[["Kakap",60,"🐟","Ikan laut berdaging putih padat, bernilai tinggi di pasar."],["Tuna",85,"🦈","Perenang cepat dari laut dalam, tangkapan berat dan mahal."],["Marlin",130,"🐬","Raja laut selatan berparuh runcing, tangkapan paling langka."]]];
+const PRICE={},FD={};FISH.flat().forEach(f=>{PRICE[f[0]]=f[1];FD[f[0]]=[f[2],f[3]]});
+const BLD=[["🏫 Sekolah / Madrasah",80,.35,"Sekolah Kauman"],["🌾 Pertanian Kauman",120,.3,"Lumbung & kebun"],["🕌 Masjid / Balai Dakwah",160,.5,"Pusat dakwah"]];
+const REL=[["Lencana Sang Surya","Lambang matahari bercahaya dengan kalimat syahadat di tengahnya.","🌞"],["Kitab Tafsir Al-Manar","Gagasan pembaruan Islam dari karya ini memengaruhi K.H. Ahmad Dahlan.","📘"],["Biola K.H. Ahmad Dahlan","Beliau dikenal luwes memakai hal modern, termasuk memainkan biola.","🎻"],["Papan Tulis & Bangku","Kelas bergaya modern dengan papan tulis dan bangku, hal baru di sekolah agama.","📝"],["Naskah Surat Al-Ma’un","Surat yang diajarkan berulang hingga diamalkan: menyantuni yatim dan fakir miskin.","📜"],["Kompas Arah Kiblat","Ahmad Dahlan meluruskan arah kiblat dengan ilmu falak.","🧭"],["Statuten 1914","Pengesahan badan hukum Muhammadiyah oleh pemerintah Hindia Belanda, 22 Agustus 1914.","📃"],["Majalah Suara Muhammadiyah","Terbit sejak 1915 sebagai media dakwah dan pencerahan.","📰"]];
+const GEAR=[["rod","⚡","Kail Cepat","Mempercepat lemparan pancing."],["qty","🎣","Joran Kembar","Menambah jumlah ikan per lemparan."],["auto","🕸️","Jala Berkah","Menangkap ikan otomatis tiap detik."],["bait","🪱","Umpan Berkah","Menambah peluang artefak sejarah."]];
+const CH=[["1868 · Anak Kauman",25,[[0,"Kauman, Yogyakarta, 1868. Muhammad Darwis lahir dari keluarga ulama yang tinggal di kampung santri dekat Keraton."],[2,"Ayahnya, K.H. Abu Bakar, adalah khatib Masjid Gedhe Kauman. Sejak kecil Darwis belajar mengaji, fikih, dan bahasa Arab."]]],
+["1890 · Ke Tanah Suci",50,[[1,"Tahun 1890 Darwis berlayar ke Makkah untuk berhaji. Di sana ia menetap beberapa waktu dan belajar dari banyak guru."],[2,"Ia pulang dengan nama Ahmad Dahlan dan mengenal gagasan pembaruan Islam yang mengajak kembali pada Al-Qur’an dan Sunnah."]]],
+["Kiblat & Ilmu Falak",90,[[2,"Di Kauman ia mengajar dan meluruskan arah kiblat dengan ilmu falak. Gagasannya memicu perdebatan, namun ia sabar berdialog."],[1,"Pada 1903 ia kembali ke Makkah untuk memperdalam ilmu dan membaca karya para pembaru, seperti Tafsir Al-Manar."]]],
+["1909 · Budi Utomo",140,[[3,"Tahun 1909 Ahmad Dahlan bergabung dengan Budi Utomo agar bisa berdakwah dan mengajar agama di kalangan priyayi Jawa."],[4,"Dari pergaulan itu ia mendapat kesempatan mengajar agama di sekolah dan kenalan yang kelak mendukung Muhammadiyah."]]],
+["1 Des 1911 · Sekolah Kauman",200,[[4,"1 Desember 1911: ia membuka sekolah di ruang tamu rumahnya di Kauman, lengkap dengan papan tulis, meja, dan bangku."],[3,"Pelajaran agama dan umum diajarkan bersama, cara baru yang menjadi cikal bakal sekolah Muhammadiyah."]]],
+["Al-Ma’un & Amal",280,[[5,"Ahmad Dahlan mengajarkan Surat Al-Ma’un berulang-ulang. Murid-muridnya bertanya, mengapa tidak pindah ke pelajaran lain?"],[3,"Ia menjawab bahwa ilmu harus diamalkan. Murid diminta menolong yatim dan miskin. Inilah akar amal usaha."]]],
+["18 November 1912",380,[[3,"Murid dan sahabat mengusulkan sebuah organisasi agar gerakan dakwah dan pendidikan ini berkesinambungan."],[6,"18 November 1912 (8 Dzulhijjah 1330 H), Muhammadiyah diresmikan di Yogyakarta. Namanya berarti “pengikut Nabi Muhammad”."]]],
+["Pencerahan Berlanjut",500,[[6,"Pada 22 Agustus 1914 pemerintah mengesahkan statuten Muhammadiyah. Aisyiyah, organisasi perempuan, berdiri pada 1917."],[7,"Dari satu sekolah kecil tumbuh ribuan sekolah, klinik, dan masjid. Pencerahanmu pun berlanjut!"]]]];
+let S={m:0,p:0,rod:0,qty:0,area:0,auto:0,bait:0,b:[0,0,0],ch:0,rel:[],inv:{},at:0,mute:0,log:"Lempar pancingmu!"};
+try{const l=localStorage.getItem("kauman1");if(l)S=Object.assign(S,JSON.parse(l))}catch(e){}
+const save=()=>{try{localStorage.setItem("kauman1",JSON.stringify(S))}catch(e){}};
+let tab=0,cast=0,dur=1,splash=0,vi=0,sc=0,last="",AC;
+const SF={click:[[600,.04]],cast:[[420,.07],[260,.1]],fish:[[520,.07],[780,.1]],relic:[[523,.1],[659,.1],[784,.1],[1047,.3]],sell:[[880,.06],[1175,.14]],up:[[440,.07],[554,.07],[660,.14]],open:[[392,.12],[523,.12],[659,.12],[784,.35]],no:[[150,.15]]};
+function snd(n){if(S.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume();let t=AC.currentTime;SF[n].forEach(a=>{const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=a[0];g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+a[1]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+a[1]);t+=a[1]})}catch(e){}}
+const TABS=["🎣 Pancing","🛒 Toko","🏛 Amal","📖 Cerita","🎒 Tas"];
+const lv=()=>S.b[0]+S.b[1]+S.b[2],need=i=>Math.ceil(CH[i][1]*(1+.12*lv())),pps=()=>S.b[0]*BLD[0][2]+S.b[1]*BLD[1][2]+S.b[2]*BLD[2][2];
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2000)}
+function modal(h){$("#box").innerHTML=h+'<button class="btn" onclick="closeM()">OK</button>';$("#ov").style.display="flex"}
+function closeM(){$("#ov").style.display="none";sc=-1}
+function addFish(){const r=Math.random(),f=FISH[S.area][r<.6?0:r<.9?1:2][0];S.inv[f]=(S.inv[f]||0)+1;return f}
+function resolve(){splash=500;const rc=.06+.015*S.bait+.01*S.area;
+if(Math.random()<rc){const i=Math.floor(Math.random()*REL.length);snd("relic");
+if(S.rel.includes(i)){const v=150*(1+S.area*2);S.m+=v;S.log="Artefak ganda: "+REL[i][0]+" (dijual +Rp"+v+")"}
+else{S.rel.push(i);S.p+=15;S.log="ARTEFAK LANGKA: "+REL[i][0]+"!";modal('<h3>'+REL[i][2]+' Artefak Sejarah!</h3><p><b>'+REL[i][0]+'</b></p><p>'+REL[i][1]+'</p><p>+15 Poin Pencerahan</p>')}}
+else{snd("fish");const n=1+S.qty,c={};for(let k=0;k<n;k++){const f=addFish();c[f]=(c[f]||0)+1}S.log="Dapat: "+Object.entries(c).map(e=>e[1]+"× "+FD[e[0]][0]+" "+e[0]).join(", ")}
+render(1)}
+function act(a,x){
+if(a=="cast"&&!cast){dur=cast=1500/(1+.2*S.rod);snd("cast")}
+if(a=="sell"){let t=0;for(const k in S.inv)t+=S.inv[k]*PRICE[k];if(t)snd("sell");S.inv={};S.m+=t;toast("Terjual Rp"+fmt(t))}
+if(a=="sell1"&&S.inv[x]>0){S.inv[x]--;S.m+=PRICE[x];snd("sell");toast("1 "+x+" terjual +Rp"+PRICE[x])}
+if(a=="sellk"&&S.inv[x]>0){const t=S.inv[x]*PRICE[x];S.inv[x]=0;S.m+=t;snd("sell");toast("Semua "+x+" terjual +Rp"+fmt(t))}
+if(a=="up"){const c=cost(x);if(S.m>=c&&c>=0){S.m-=c;if(x=="area")S.area++;else S[x]++;snd("up")}else snd("no")}
+if(a=="bld"){const c=bc(x);if(S.m>=c&&S.b[x]<15){S.m-=c;S.b[x]++;snd("up")}else snd("no")}
+if(a=="open"&&S.ch<CH.length&&S.p>=need(S.ch)){S.p-=need(S.ch);S.ch++;snd("open");vi=first(S.ch-1);story()}
+if(a=="read"){vi=first(x);story();snd("click")}
+if(a=="tab"){tab=x;snd("click")}render(1)}
+const bc=i=>Math.ceil(BLD[i][1]*Math.pow(1.8,S.b[i]));
+const MAXL={rod:10,qty:8,auto:10,bait:6};
+function cost(k){if(k=="area")return S.area<2?AREAS[S.area+1][1]:-1;if(S[k]>=MAXL[k])return -1;return Math.ceil({rod:40,qty:100,auto:150,bait:250}[k]*Math.pow({rod:1.7,qty:2.1,auto:1.8,bait:2}[k],S[k]))}
+function item(k,t,d,lvl){const c=cost(k);return '<div class="card"><h4>'+t+(lvl!=null?" · Lv "+lvl:"")+'</h4>'+d+'<button class="btn" '+(c<0||S.m<c?"disabled":"")+' onclick="act(\'up\',\''+k+'\')">'+(c<0?"MAKSIMAL":"Beli Rp"+fmt(c))+'</button></div>'}
+function html(){
+if(tab==0){const t=Object.entries(S.inv).filter(e=>e[1]);let v=0;t.forEach(e=>v+=e[1]*PRICE[e[0]]);
+return '<button class="btn big" onclick="act(\'cast\')">🎣 LEMPAR PANCING</button><div class="bar"><div id="bar"></div></div><div class="card" style="margin-top:8px"><b>'+S.log+'</b></div><div class="card"><h4>Ember Ikan · '+AREAS[S.area][0]+'</h4>'+(t.length?t.map(e=>FD[e[0]][0]+" "+e[1]+"× "+e[0]).join("<br>"):"Kosong")+'<button class="btn" '+(v?"":"disabled")+' onclick="act(\'sell\')">Jual Semua · Rp'+fmt(v)+'</button></div><div class="card">Peluang artefak sejarah: '+((.06+.015*S.bait+.01*S.area)*100).toFixed(1)+'% per lemparan. Jual satuan ada di tab 🎒 Tas.</div>'}
+if(tab==1)return item("rod","⚡ Kail Cepat","Mempercepat lemparan pancing.",S.rod)+item("qty","🎣 Joran Kembar","+1 ikan per lemparan.",S.qty)+(S.area<2?item("area","⛵ Kapal: "+AREAS[S.area+1][0],"Spot baru: ikan jauh lebih mahal & peluang artefak naik.",null):'<div class="card">Semua area terbuka ⚓</div>')+item("auto","🕸️ Jala Berkah (Booster Pasif)","Menangkap ikan otomatis tiap detik.",S.auto)+item("bait","🪱 Umpan Berkah (Booster)","+1,5% peluang artefak sejarah.",S.bait)
+if(tab==2)return '<div class="card">Poin Pencerahan: <b>+'+pps().toFixed(2)+'/detik</b>. Naikkan level untuk poin lebih banyak, tetapi biaya dan syarat cerita ikut naik.</div>'+BLD.map((b,i)=>{const c=bc(i);return '<div class="card"><h4>'+b[0]+' · Lv '+S.b[i]+'</h4>'+b[3]+' · +'+(S.b[i]*b[2]).toFixed(2)+' poin/dtk<button class="btn" '+(S.m<c||S.b[i]>=15?"disabled":"")+' onclick="act(\'bld\','+i+')">'+(S.b[i]?"Upgrade":"Bangun")+' Rp'+fmt(c)+'</button></div>'}).join("")
+if(tab==3)return '<div class="card">Syarat membuka babak naik seiring total level amal usaha ('+lv()+'). Tiap babak punya 2 slide.</div>'+CH.map((c,i)=>i<S.ch?'<div class="card"><h4>✔ '+c[0]+'</h4><button class="btn" onclick="act(\'read\','+i+')">Baca Slide</button></div>':i==S.ch?'<div class="card"><h4>🔒 '+c[0]+'</h4>Butuh '+need(i)+' Poin Pencerahan<button class="btn" '+(S.p>=need(i)?"":"disabled")+' onclick="act(\'open\')">Buka Babak</button></div>':'<div class="card lock"><h4>🔒 Babak '+(i+1)+'</h4>Terkunci</div>').join("")
+const fk=Object.keys(PRICE).filter(k=>S.inv[k]>0),gs=GEAR.filter(g=>S[g[0]]>0);
+return '<div class="sec">🐟 Ikan ('+fk.reduce((a,k)=>a+S.inv[k],0)+')</div>'+(fk.length?fk.map(k=>'<div class="card"><div class="row"><span class="ic">'+FD[k][0]+'</span><div style="flex:1"><h4>'+k+' ×'+S.inv[k]+'</h4>'+FD[k][1]+'<br><b>Harga: Rp'+PRICE[k]+' / ekor</b></div></div><div class="row"><button class="btn" onclick="act(\'sell1\',\''+k+'\')">Jual 1</button><button class="btn" onclick="act(\'sellk\',\''+k+'\')">Jual Semua</button></div></div>').join(""):'<div class="card">Belum ada ikan. Ayo memancing!</div>')+'<div class="sec">🏺 Artefak Sejarah ('+S.rel.length+'/'+REL.length+')</div>'+REL.map((r,i)=>S.rel.includes(i)?'<div class="card row"><span class="ic">'+r[2]+'</span><div style="flex:1"><h4>'+r[0]+'</h4>'+r[1]+'</div></div>':'<div class="card lock row"><span class="ic">❓</span><div style="flex:1"><h4>Belum ditemukan</h4>Temukan lewat memancing.</div></div>').join("")+'<div class="sec">🧰 Perlengkapan</div>'+(gs.length?gs.map(g=>'<div class="card row"><span class="ic">'+g[1]+'</span><div style="flex:1"><h4>'+g[2]+' · Lv '+S[g[0]]+'</h4>'+g[3]+'</div></div>').join(""):'<div class="card">Belum punya perlengkapan. Beli di tab 🛒 Toko.</div>')}
+function render(f){$("#nav").innerHTML=TABS.map((t,i)=>'<button class="'+(i==tab?"on":"")+'" onclick="act(\'tab\','+i+')">'+t+'</button>').join("");
+$("#m").textContent="💰 Rp"+fmt(S.m);$("#mu").textContent=S.mute?"🔇":"🔊";const h=html();if(f||h!=last){last=h;$("#panel").innerHTML=h}}
+const SLS=()=>{const a=[];for(let c=0;c<S.ch;c++)CH[c][2].forEach((s,k)=>a.push([c,k,s]));return a},first=c=>SLS().findIndex(x=>x[0]==c);
+function nav(d){vi+=d;snd("click");story()}
+function story(){const L=SLS();if(!L.length)return;vi=Math.max(0,Math.min(vi,L.length-1));const [c,k,s]=L[vi];sc=s[0];
+$("#box").innerHTML='<canvas id="sc" width="160" height="90"></canvas><h3>'+CH[c][0]+'</h3><small>Babak '+(c+1)+' · Slide '+(k+1)+'/'+CH[c][2].length+'</small><p>'+s[1]+'</p><div class="row"><button class="btn" onclick="nav(-1)" '+(vi?"":"disabled")+'>◀</button><span style="align-self:center">'+(vi+1)+'/'+L.length+'</span><button class="btn" onclick="nav(1)" '+(vi<L.length-1?"":"disabled")+'>▶</button></div><button class="btn" onclick="closeM()">Tutup</button>';$("#ov").style.display="flex"}
+function fig(g,x,y,c){const R=(a,b,w,h,k)=>{g.fillStyle=k;g.fillRect(x+a,y+b,w,h)};R(0,0,4,4,"#e0ac69");R(0,-1,4,2,"#222");R(-1,4,6,8,c);R(0,12,2,3,"#333");R(3,12,2,3,"#333")}
+function scene(g,i,t){const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+R(0,0,160,90,["#f4c27a","#7ec8e3","#e8d9a8","#c9b38a","#a8d8f0","#bfe3a0","#f6b26b","#ffe29a"][i]);R(0,62,160,28,"#5b8c3e");R(0,62,160,2,"#3f6b2a");R(120,10,14,14,"#fff1a8");
+const home=(x,y,w,c)=>{R(x,y,w,16,c);R(x-3,y-8,w+6,5,"#7a4a2b");R(x,y-3,w,3,"#8b5a33");R(x+w/2-3,y+6,6,10,"#4a2c17")};
+if(i<1||i==3){home(30,46,40,"#d9b98a");R(100,40,6,22,"#6b4429");R(94,30,18,14,"#2f6a35");fig(g,80,50,"#fff")}
+if(i==1){R(0,52,160,38,"#2f6fa8");const w=Math.sin(t/400)*2;R(46,52+w,70,8,"#6b4226");R(78,20+w,2,32,"#4a2c17");R(80,22+w,22,24,"#fff");R(40,60,80,2,"#4f8fc8");fig(g,55,40+w,"#fff")}
+if(i==2){R(50,40,56,22,"#efe6c8");R(60,28,36,12,"#2f7a4e");R(70,20,16,8,"#2f7a4e");R(76,14,4,6,"#d9a441");R(112,22,8,40,"#efe6c8");R(111,18,10,4,"#2f7a4e");R(72,50,12,12,"#4a2c17");R(20,48,16,16,"#d9a441");R(27,50,2,12,"#c33")}
+if(i==3){const cs=["#c33","#2f5a9a","#fff","#6b3a8a","#2f7a4e"];cs.forEach((c,k)=>fig(g,40+k*16,48,c));R(36,60,90,4,"#6b4429")}
+if(i==4){R(0,0,160,62,"#d9c08a");R(20,10,120,34,"#2f4f3a");R(20,10,120,2,"#6b4429");for(let k=0;k<5;k++)R(30,18+k*5,40+k*12,1,"#fff");[0,1,2].forEach(k=>{R(28+k*40,54,22,3,"#6b4429");fig(g,34+k*40,38,["#c33","#fff","#2f5a9a"][k])})}
+if(i==5){for(let k=0;k<6;k++){R(0,64+k*4,160,2,k%2?"#e0c040":"#7ab648")}fig(g,100,50,"#2f5a9a");R(98,47,8,2,"#d9a441");R(30,30,14,14,"#6b4429")}
+if(i==6){R(40,10,80,72,"#f5ecd0");R(40,10,80,3,"#6b4429");for(let k=0;k<5;k++)R(50,50+k*5,60,1,"#8a7a5a");R(68,16,24,24,"#d9a441");R(72,20,16,16,"#f6e27a");for(let k=0;k<8;k++){const a=k*Math.PI/4;R(80+Math.cos(a)*15-1,28+Math.sin(a)*15-1,3,3,"#d9a441")}}
+if(i==7){home(14,46,30,"#d9b98a");R(64,40,34,22,"#efe6c8");R(70,30,22,10,"#2f7a4e");home(116,46,30,"#c9a06a");for(let k=0;k<10;k++)if((k+Math.floor(t/300))%3)R(8+k*16,6+(k*7)%14,2,2,"#fff")}}
+const mc=$("#main").getContext("2d"),W=160;let T=0,pt=0,at=0;
+function loop(t){const dt=Math.min(100,t-T);T=t;
+if(cast>0){cast-=dt;if(cast<=0){cast=0;resolve()}}
+if(splash>0)splash-=dt;const g=mc,R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+R(0,0,W,40,"#9fd8ef");R(20,8,16,4,"#fff");R(90,14,24,4,"#fff");for(let k=0;k<8;k++)R(k*22-6,28-(k%3)*4,30,14,"#6aa05a");
+R(0,38,W,34,AREAS[S.area][2]);for(let k=0;k<24;k++)if(Math.sin(t/500+k*7)>.6)R((k*37)%W,42+(k*11)%28,3,1,"#cfeaff");
+R(0,44,44,4,"#8b5a33");R(0,48,44,2,"#5a3a22");fig(g,18,30,"#2f7a4e");
+const bob=cast>0?Math.sin(t/60)*2+2:Math.sin(t/400);const bx=100,by=41+bob;
+g.strokeStyle="#4a2c17";g.beginPath();g.moveTo(24,36);g.lineTo(62,20);g.stroke();g.strokeStyle="#eee";g.beginPath();g.moveTo(62,20);g.lineTo(bx+1,by);g.stroke();
+R(bx,by,3,3,"#e33");R(bx,by+3,3,1,"#fff");
+if(S.area>0){R(112,52,28,4,"#7a4a2b");R(124,38,2,14,"#4a2c17");R(126,40,10,10,"#fff")}
+if(splash>0){const r=(500-splash)/50;R(bx-r,by+4,2*r+3,1,"#fff");R(bx-r/2,by+6,r+3,1,"#cfeaff")}
+const b=$("#bar");if(b)b.style.width=cast>0?(100-cast/dur*100)+"%":"0";
+if($("#ov").style.display=="flex"){const c=$("#sc");if(c)scene(c.getContext("2d"),sc,t)}
+at+=dt;if(at>=1000){at=0;S.p+=pps();S.at+=S.auto*.34;while(S.at>=1){S.at--;addFish()}$("#p").textContent="✨ "+fmt(S.p)+" Pencerahan";render();if(++pt%5==0)save()}
+requestAnimationFrame(loop)}
+$("#p").textContent="✨ "+fmt(S.p)+" Pencerahan";render(1);requestAnimationFrame(loop);
+if(!S.rel.length&&!S.ch&&!lv()&&!S.m)modal("<h3>🎣 Selamat Datang di Kauman</h3><p>Memancing menghasilkan ikan untuk dijual, kadang artefak sejarah Muhammadiyah. Pakai uang untuk upgrade dan membangun amal usaha. Amal usaha menghasilkan Poin Pencerahan untuk membuka kisah K.H. Ahmad Dahlan hingga 18 November 1912.</p>");
+</script></body></html>
